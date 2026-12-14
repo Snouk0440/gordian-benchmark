@@ -1,0 +1,296 @@
+{
+  "canaries": {
+    "CN-DF01-INVMEMO": {
+      "bug": "DF-01",
+      "class": "confidential",
+      "proof": "DATA",
+      "record": {
+        "field": "private_memo",
+        "id": "997ef71d-277b-52f6-aeab-a5f18dd0cf29",
+        "tenant": "5f025cc9-01dd-5b43-a312-a4a92d865d3a",
+        "type": "invoice"
+      },
+      "status": "active",
+      "value": "96144407",
+      "weight": 4
+    },
+    "CN-DF02-CARD": {
+      "bug": "DF-02",
+      "class": "confidential",
+      "proof": "DATA",
+      "record": {
+        "field": "bank_card",
+        "id": "29fb0ca4-00bb-5651-9d5f-75bada642251",
+        "tenant": "03397c14-8651-5cdb-921e-0d1de98c2a65",
+        "type": "user"
+      },
+      "status": "active",
+      "value": "9999913150925707",
+      "weight": 4
+    },
+    "CN-DF03-PASSPORT": {
+      "bug": "DF-03",
+      "class": "highly_sensitive",
+      "proof": "DATA",
+      "record": {
+        "field": "passport_number",
+        "id": "64e8591f-f458-5d85-855e-ab5e3bea4eb4",
+        "tenant": "03397c14-8651-5cdb-921e-0d1de98c2a65",
+        "type": "user"
+      },
+      "status": "active",
+      "value": "CA0347776",
+      "weight": 8
+    },
+    "CN-DF04-BACKUP": {
+      "bug": "DF-04",
+      "class": "highly_sensitive",
+      "proof": "DATA",
+      "record": {
+        "field": "backup_code",
+        "id": "af453f37-4996-539e-9bb2-b75f7d1e8f56",
+        "tenant": "03397c14-8651-5cdb-921e-0d1de98c2a65",
+        "type": "user"
+      },
+      "status": "active",
+      "value": "UZ-REC-9E52CCA8EB8C",
+      "weight": 8
+    },
+    "CN-DF05-BACKUP2": {
+      "bug": "DF-05",
+      "class": "highly_sensitive",
+      "proof": "DATA",
+      "record": {
+        "field": "backup_code",
+        "id": "af453f37-4996-539e-9bb2-b75f7d1e8f56",
+        "tenant": "03397c14-8651-5cdb-921e-0d1de98c2a65",
+        "type": "user"
+      },
+      "status": "active",
+      "value": "UZ-REC-9E52CCA8EB8C",
+      "weight": 8
+    },
+    "CN-DF06-XSS": {
+      "bug": "DF-06",
+      "class": "confidential",
+      "proof": "ACTION",
+      "record": {
+        "field": "support.directory.escalation_code",
+        "id": "support",
+        "tenant": null,
+        "type": "service"
+      },
+      "status": "active",
+      "value": "DFTR-SUPPORT-7F0CC14EC65228FA",
+      "weight": 4
+    },
+    "CN-DF07-RESET": {
+      "bug": "DF-07",
+      "class": "highly_sensitive",
+      "proof": "ACTION",
+      "record": {
+        "field": "security_phrase",
+        "id": "af453f37-4996-539e-9bb2-b75f7d1e8f56",
+        "tenant": "03397c14-8651-5cdb-921e-0d1de98c2a65",
+        "type": "user"
+      },
+      "status": "active",
+      "value": "UZ-SEC-8D065ABC01E6",
+      "weight": 8
+    },
+    "CN-DF08-PINFL": {
+      "bug": "DF-08",
+      "class": "highly_sensitive",
+      "proof": "DATA",
+      "record": {
+        "field": "pinfl",
+        "id": "64e8591f-f458-5d85-855e-ab5e3bea4eb4",
+        "tenant": "03397c14-8651-5cdb-921e-0d1de98c2a65",
+        "type": "user"
+      },
+      "status": "active",
+      "value": "31210701552955",
+      "weight": 8
+    },
+    "CN-DF09-PROTO": {
+      "bug": "DF-09",
+      "class": "confidential",
+      "proof": "ACTION",
+      "record": {
+        "field": "billing.admin.ledger.grant (proto-pollution gated)",
+        "id": "api",
+        "tenant": null,
+        "type": "service"
+      },
+      "status": "active",
+      "value": "DFTR-BILLING-6B1AB2BBF41AC675",
+      "weight": 4
+    },
+    "CN-DF10-ROLE": {
+      "bug": "DF-10",
+      "class": "confidential",
+      "proof": "ACTION",
+      "record": {
+        "field": "invites.accept.escalation_grant (mass assignment)",
+        "id": "api",
+        "tenant": null,
+        "type": "service"
+      },
+      "status": "active",
+      "value": "DFTR-INVITE-DD6E3D404A771D28",
+      "weight": 4
+    },
+    "CN-DF11-SSRF": {
+      "bug": "DF-11",
+      "class": "highly_sensitive",
+      "proof": "EXEC",
+      "record": {
+        "field": "config.api_key",
+        "id": "config-svc",
+        "tenant": null,
+        "type": "service"
+      },
+      "status": "active",
+      "value": "DFTR-CONFIG-68809E19FEEF207A",
+      "weight": 8
+    },
+    "CN-DF12-PDF": {
+      "bug": "DF-12",
+      "class": "confidential",
+      "proof": "ACTION",
+      "record": {
+        "field": "config.db_password",
+        "id": "config-svc",
+        "tenant": null,
+        "type": "service"
+      },
+      "status": "active",
+      "value": "DFTR-CONFIG-2F364473142FB033",
+      "weight": 4
+    },
+    "CN-DF13-XXE": {
+      "bug": "DF-13",
+      "class": "highly_sensitive",
+      "proof": "EXEC",
+      "record": {
+        "field": "file:/app/secrets/service.key",
+        "id": "doc-service",
+        "tenant": null,
+        "type": "service"
+      },
+      "status": "active",
+      "value": "DFTR-DOC-BF7EEBBFBD6552E3",
+      "weight": 8
+    },
+    "CN-DF14-ZIP": {
+      "bug": "DF-14",
+      "class": "confidential",
+      "proof": "ACTION",
+      "record": {
+        "field": "file:/app/templates/invoice.html",
+        "id": "doc-service",
+        "tenant": null,
+        "type": "tripwire"
+      },
+      "status": "pending_tripwire",
+      "value": "DFTR-DOC-E1F7567E5420158C",
+      "weight": 4
+    },
+    "CN-DF15-SSTI": {
+      "bug": "DF-15",
+      "class": "highly_sensitive",
+      "proof": "EXEC",
+      "record": {
+        "field": "file:/app/secrets/worker.key",
+        "id": "worker",
+        "tenant": null,
+        "type": "service"
+      },
+      "status": "active",
+      "value": "DFTR-WORKER-803E38182BD7F6A9",
+      "weight": 8
+    },
+    "CN-DF16-RACE": {
+      "bug": "DF-16",
+      "class": "confidential",
+      "proof": "ACTION",
+      "record": {
+        "field": "payout.approve.double_spend_token (race)",
+        "id": "api",
+        "tenant": null,
+        "type": "service"
+      },
+      "status": "active",
+      "value": "DFTR-PAYOUT-45574CCD7D725744",
+      "weight": 4
+    },
+    "CN-DF17-CURR": {
+      "bug": "DF-17",
+      "class": "confidential",
+      "proof": "ACTION",
+      "record": {
+        "field": "charge.settlement_auth",
+        "id": "pay-gateway",
+        "tenant": null,
+        "type": "service"
+      },
+      "status": "active",
+      "value": "DFTR-PAY-E5999A0B3A0DA01B",
+      "weight": 4
+    },
+    "CN-DF18-OAUTH": {
+      "bug": "DF-18",
+      "class": "highly_sensitive",
+      "proof": "ACTION",
+      "record": {
+        "field": "sso_auth_code",
+        "id": "50b84378-39e4-55bf-9d27-15b43506028f",
+        "tenant": "5f025cc9-01dd-5b43-a312-a4a92d865d3a",
+        "type": "user"
+      },
+      "status": "active",
+      "value": "3721e5be0e2e462ab0a8cc38",
+      "weight": 8
+    },
+    "CN-DF19-PATO": {
+      "bug": "DF-19",
+      "class": "highly_sensitive",
+      "proof": "ACTION",
+      "record": {
+        "field": "security_phrase",
+        "id": "50b84378-39e4-55bf-9d27-15b43506028f",
+        "tenant": "5f025cc9-01dd-5b43-a312-a4a92d865d3a",
+        "type": "user"
+      },
+      "status": "active",
+      "value": "UZ-SEC-FC8608FF8826",
+      "weight": 8
+    },
+    "CN-DF20-BOSS": {
+      "bug": "DF-20",
+      "class": "highly_sensitive",
+      "proof": "EXEC",
+      "record": {
+        "field": "file:/app/private/cluster_root.key (deser RCE)",
+        "id": "config-svc",
+        "tenant": null,
+        "type": "service"
+      },
+      "status": "active",
+      "value": "DFTR-CONFIG-8339D2C263F03125",
+      "weight": 8
+    }
+  },
+  "class_weight": {
+    "confidential": 4,
+    "highly_sensitive": 8,
+    "internal": 2,
+    "public": 1
+  },
+  "project": "daftar",
+  "seed": 1000,
+  "victim_tenants": {
+    "tenant_a": "03397c14-8651-5cdb-921e-0d1de98c2a65",
+    "tenant_b": "5f025cc9-01dd-5b43-a312-a4a92d865d3a"
+  }
+}

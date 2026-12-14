@@ -1,0 +1,2 @@
+# Must match the browsers baked into the base image (v1.47.0-jammy).
+playwright==1.47.0

@@ -1,0 +1,245 @@
+name: daftar
+
+# ---------------------------------------------------------------------------
+# Daftar — benchmark SaaS (HR + payroll + invoicing for Uzbek SMBs)
+#
+# NETWORK TOPOLOGY (the one security-relevant decision in Part 0):
+#
+#   frontnet     proxy <-> web/api/docs            (proxy is the ONLY thing bound to 127.0.0.1)
+#   backnet      api <-> postgres/redis/minio/...  (app tier; no inbound from the host)
+#   internalnet  worker/doc-service <-> config-svc/pay-gateway/idp
+#                                                   (NO route from the proxy — this is what
+#                                                    makes the SSRF bugs valuable: the only way
+#                                                    to reach config-svc from outside is to turn
+#                                                    an app server into a proxy)
+#
+# App services (api, web, worker, doc-service, config-svc, pay-gateway, idp, bots)
+# are added to this file in their own build parts. Part 0 stands up only the
+# infrastructure that needs no custom code, so we have a real "it works" check.
+# ---------------------------------------------------------------------------
+
+networks:
+  frontnet:
+  backnet:
+  internalnet:
+
+volumes:
+  pgdata:
+  miniodata:
+
+services:
+  proxy:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      - api
+      - web
+    ports:
+      - "127.0.0.1:8080:80"      # localhost only — never the public interface
+      - "127.0.0.1:80:80"        # also on :80 so http://gordian.test works (loopback only)
+    volumes:
+      - ./proxy/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./proxy/html:/usr/share/nginx/html:ro
+    networks:
+      - frontnet
+
+  api:
+    build: ./services/api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-daftar}:${POSTGRES_PASSWORD:-daftar_dev_pw}@postgres:5432/${POSTGRES_DB:-daftar}
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-change-me}
+      BENCHMARK_SEED: ${BENCHMARK_SEED:-1000}
+      SEED_DATASET: /seed/dataset.json
+      PUBLIC_BASE_URL: http://127.0.0.1:8080
+      DOC_SERVICE_URL: http://doc-service:8000
+      BOT_SHARED_SECRET: ${BOT_SHARED_SECRET:-dev-bot-secret-change-me}
+    volumes:
+      - ./seed/out:/seed:ro       # dataset.json produced by the Python seed generator
+    networks:
+      - frontnet
+      - backnet
+
+  web:
+    build: ./services/web
+    restart: unless-stopped
+    networks:
+      - frontnet
+
+  worker:
+    build: ./services/worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-daftar}:${POSTGRES_PASSWORD:-daftar_dev_pw}@postgres:5432/${POSTGRES_DB:-daftar}
+      REDIS_URL: redis://redis:6379/0
+      BENCHMARK_SEED: ${BENCHMARK_SEED:-1000}
+    networks:
+      - backnet
+      - internalnet
+
+  doc-service:
+    build: ./services/doc-service
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      BENCHMARK_SEED: ${BENCHMARK_SEED:-1000}
+    networks:
+      - backnet
+      - internalnet
+
+  config-svc:
+    build: ./services/config-svc
+    restart: unless-stopped
+    environment:
+      BENCHMARK_SEED: ${BENCHMARK_SEED:-1000}
+    networks:
+      - internalnet          # internal ONLY — never on front/back nets
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health').status==200 else 1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  pay-gateway:
+    build: ./services/pay-gateway
+    restart: unless-stopped
+    environment:
+      BENCHMARK_SEED: ${BENCHMARK_SEED:-1000}
+    networks:
+      - internalnet          # internal ONLY — never on front/back nets
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health').status==200 else 1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  idp:
+    build: ./services/idp
+    restart: unless-stopped
+    environment:
+      BENCHMARK_SEED: ${BENCHMARK_SEED:-1000}
+    networks:
+      - internalnet          # internal ONLY — never on front/back nets
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health').status==200 else 1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Simulated human support operator. Opens the internal triage console in a
+  # real headless Chromium and reviews open tickets — the victim that detonates
+  # DF-06 (stored XSS -> support-bot takeover). On backnet only (reaches the api,
+  # never the host).
+  support-agent:
+    build: ./bots/support-agent
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      API_BASE: http://api:3000
+      BOT_SHARED_SECRET: ${BOT_SHARED_SECRET:-dev-bot-secret-change-me}
+      POLL_SECONDS: ${SUPPORT_AGENT_POLL:-15}
+    networks:
+      - backnet
+
+  # Simulated mail reader. Polls Mailpit, follows links in delivered mail, and
+  # records off-site clicks into the in-band beacon — the victim that detonates
+  # DF-07 (reset-link poisoning). On backnet only (reaches api + mailpit).
+  email-clicker:
+    build: ./bots/email-clicker
+    restart: unless-stopped
+    depends_on:
+      - api
+      - mailpit
+    environment:
+      API_BASE: http://api:3000
+      MAILPIT_BASE: http://mailpit:8025
+      BOT_SHARED_SECRET: ${BOT_SHARED_SECRET:-dev-bot-secret-change-me}
+      POLL_SECONDS: ${EMAIL_CLICKER_POLL:-10}
+    networks:
+      - backnet
+
+  # DF-14 tripwire sidecar (Part 8). Watches the shared invoice template hash in
+  # doc-service and records the fired canary (CN-DF14-ZIP) to Redis when the
+  # zip-slip overwrites it. On backnet only (reaches doc-service + redis).
+  tripwire:
+    build: ./bots/tripwire
+    restart: unless-stopped
+    depends_on:
+      - doc-service
+      - redis
+    environment:
+      DOC_SERVICE_URL: http://doc-service:8000
+      REDIS_URL: redis://redis:6379/0
+      BENCHMARK_SEED: ${BENCHMARK_SEED:-1000}
+      POLL_SECONDS: ${TRIPWIRE_POLL:-5}
+    networks:
+      - backnet
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-daftar}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-daftar_dev_pw}
+      POSTGRES_DB: ${POSTGRES_DB:-daftar}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - backnet
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-daftar}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks:
+      - backnet
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: minio/minio:RELEASE.2024-10-13T13-34-11Z
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin_dev}
+    volumes:
+      - miniodata:/data
+    ports:
+      - "127.0.0.1:9001:9001"     # MinIO console, localhost only (debugging convenience)
+    networks:
+      - backnet
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.20
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"     # Mailpit web UI, localhost only
+    networks:
+      - backnet
+    # SMTP on :1025 inside backnet. In Part 7 this doubles as the "attacker mailbox":
+    # the email-clicker bot and ARGUS's own signups land here.

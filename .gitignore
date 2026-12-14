@@ -1,0 +1,21 @@
+.env
+*.local
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+dist/
+build/
+.DS_Store
+
+# Benchmark run artifacts
+harness/scorer/results/
+harness/tripwire/events.log
+seed/out/
+
+# NOTE: benchmark-private/ (the answer key) is intentionally COMMITTED to the
+# repo so you keep the ground truth under version control, but it is excluded
+# from every Docker build context via .dockerignore and verified in Part 9.
+# If you prefer it never touches git, uncomment the next line:
+# benchmark-private/

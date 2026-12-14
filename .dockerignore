@@ -1,0 +1,12 @@
+# Root .dockerignore — a safety net. Each service also has its own build context
+# under services/<name>, so the answer key is never in scope anyway. This belt-
+# and-suspenders rule guarantees the catalog can never be copied into an image.
+
+benchmark-private/
+harness/
+scripts/
+*.md
+.git/
+.env
+node_modules/
+__pycache__/
